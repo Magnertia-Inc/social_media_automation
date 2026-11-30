@@ -166,9 +166,12 @@ def auto_exchange_meta_token(token: str, target_page_id: str = None) -> dict:
     if not clean_token:
         return {"success": False, "valid": False, "target": "meta", "error": "No Meta token provided."}
 
-    app_id = get_clean_env("FACEBOOK_APP_ID", "1058454950588661")
-    app_secret = get_clean_env("FACEBOOK_APP_SECRET", "")
+    app_id = get_clean_env("FACEBOOK_APP_ID")
+    app_secret = get_clean_env("FACEBOOK_APP_SECRET")
     page_id = target_page_id or get_clean_env("FACEBOOK_PAGE_ID", DEFAULT_FACEBOOK_PAGE_ID)
+
+    if not app_secret:
+        return {"success": False, "valid": False, "target": "meta", "error": "FACEBOOK_APP_SECRET is not configured in environment variables."}
 
     long_lived_user_token = clean_token
     is_exchanged = False
@@ -359,7 +362,9 @@ def auto_exchange_threads_token(token: str) -> dict:
     if not clean_token:
         return {"success": False, "valid": False, "target": "threads", "error": "No Threads token provided."}
 
-    app_secret = get_clean_env("THREADS_APP_SECRET", "")
+    app_secret = get_clean_env("THREADS_APP_SECRET")
+    if not app_secret:
+        return {"success": False, "valid": False, "target": "threads", "error": "THREADS_APP_SECRET is not configured in environment variables."}
     final_threads_token = clean_token
     days = 60
 
