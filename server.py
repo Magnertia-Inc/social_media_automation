@@ -56,6 +56,13 @@ from publisher import (
     DEFAULT_THREADS_ACCESS_TOKEN
 )
 from scheduler import start_scheduler, check_and_publish_due_posts, clean_supabase_storage_retention
+from autopost_engine import (
+    get_autopost_status,
+    start_autopost,
+    stop_autopost,
+    reset_autopost,
+    execute_single_autopost,
+)
 
 PORT = int(os.getenv("PORT", 8080))
 SUPABASE_URL = get_clean_env("SUPABASE_URL", DEFAULT_SUPABASE_URL)
@@ -1057,6 +1064,9 @@ class OmniPostHandler(BaseHTTPRequestHandler):
         if path == "/api/status":
             return self.handle_get_status()
 
+        if path == "/api/autopost/status":
+            return self._send_json(get_autopost_status())
+
         if path.startswith("/api/storage/stats"):
             query = urllib.parse.parse_qs(parsed.query)
             force = query.get("force", ["false"])[0].lower() == "true"
@@ -1159,6 +1169,31 @@ class OmniPostHandler(BaseHTTPRequestHandler):
                 from notifications import clear_all_notifications
                 success = clear_all_notifications()
                 return self._send_json({"success": success})
+
+            if path == "/api/autopost/start":
+                res = start_autopost(
+                    interval_seconds=body.get("interval_seconds"),
+                    platforms=body.get("platforms"),
+                    start_index=body.get("start_index"),
+                    deduplicate=body.get("deduplicate"),
+                    business_name=body.get("business_name"),
+                    run_immediately=body.get("run_immediately", False),
+                    align_to_hour=body.get("align_to_hour"),
+                )
+                return self._send_json(res)
+
+            if path == "/api/autopost/stop":
+                return self._send_json(stop_autopost())
+
+            if path == "/api/autopost/run-next":
+                res = execute_single_autopost(force=True)
+                status = get_autopost_status()
+                status["run_result"] = res
+                return self._send_json(status)
+
+            if path == "/api/autopost/reset":
+                res = reset_autopost(start_index=body.get("start_index", 0))
+                return self._send_json(res)
 
             self._send_json({"error": "Endpoint not found"}, 404)
         except Exception as e:

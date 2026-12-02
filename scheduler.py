@@ -12,6 +12,7 @@ from datetime import datetime, timezone, timedelta
 import requests
 from dotenv import load_dotenv
 from publisher import dispatch_multi_channel_publish, delete_live_social_post, load_local_campaigns, save_local_campaign
+from autopost_engine import run_autopost_tick, ensure_autopost_active
 
 load_dotenv()
 
@@ -373,11 +374,21 @@ class BackgroundScheduler(threading.Thread):
 
     def run(self):
         print(f"[scheduler] Background scheduler started (polling every {self.interval}s)")
+        try:
+            st = ensure_autopost_active()
+            print(f"[scheduler] 24/7 Hourly Autopilot ACTIVE — next post at {st.get('next_run_at')} (Video #{(st.get('next_video') or {}).get('s_no')})")
+        except Exception as e:
+            print(f"[scheduler] Autopost init warning: {e}")
         while self.running:
             try:
                 check_and_publish_due_posts()
             except Exception as e:
                 print(f"[scheduler] Loop exception: {e}")
+
+            try:
+                run_autopost_tick()
+            except Exception as e:
+                print(f"[scheduler] Autopost tick exception: {e}")
 
             time.sleep(self.interval)
 
